@@ -28,6 +28,7 @@ changes only grammar and world will fail it.
 
 | Build | Grammar | Nav treatment | Hero device | Act-sequence shape | Close pattern | Signature move | World | Port |
 |---|---|---|---|---|---|---|---|---|
+| weekly-checkin | Live surface | App tab strip (Sheet, Notes, Questions, Trends, Your week) + fixed status bar tracking sample week and the You column | The check-in sheet already in state, week one committed, empty You column at the edge | pin > flow > pan > pin(+reveal, count) > flow; 5 acts, 11.2vh | The You column becomes a real form; submit downloads the visitor's own sheet (CSV, template format) | A persistent empty "You" column on every sheet that fills as the visitor types at the close | Working surface, deep forest + bone + amber, no imagery | 4500 |
 
 *(empty: your first build has nothing to clear, so build whatever the interview
 points at. From the second onwards, this table is the constraint.)*

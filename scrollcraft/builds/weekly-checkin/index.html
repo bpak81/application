@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Weekly Check-In · One column, every Monday</title>
+<meta name="description" content="Coaching run on a weekly check-in sheet. Fill in one column every Monday and your coach reads it the same day.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b110e'/><rect x='19' y='7' width='6' height='18' rx='1.5' fill='%23f2a63a'/><rect x='7' y='7' width='9' height='2' fill='%23ece7dc'/><rect x='7' y='13' width='9' height='2' fill='%23ece7dc'/><rect x='7' y='19' width='9' height='2' fill='%23ece7dc'/></svg>">
+<link rel="preload" href="fonts/geist-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="scrollcraft.css">
+<style>
+  @font-face {
+    font-family: "Archivo"; src: url("fonts/archivo-var.woff2") format("woff2");
+    font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
+  }
+  @font-face {
+    font-family: "Geist"; src: url("fonts/geist-var.woff2") format("woff2");
+    font-weight: 100 900; font-display: swap;
+  }
+
+  :root {
+    --sc-canvas:     #0b110e;
+    --sc-surface:    #121a16;
+    --sc-ink:        #ece7dc;
+    --sc-ink-soft:   #a3ab9f;
+    --sc-accent:     #f2a63a;
+    --sc-accent-ink: #1b1204;
+    --sc-font-display: "Archivo", system-ui, sans-serif;
+    --sc-font-text:    "Geist", system-ui, sans-serif;
+    --sc-shadow-color: 150 40% 2%;
+
+    --bar-h: 3.5rem;
+    --status-h: 2.5rem;
+    --rh: clamp(1.25rem, calc((100svh - var(--bar-h) - var(--status-h) - 11.5rem) / 19), 2.15rem);
+    --line: color-mix(in oklab, var(--sc-ink) 11%, transparent);
+    --line-strong: color-mix(in oklab, var(--sc-ink) 20%, transparent);
+    --amber-wash: color-mix(in oklab, var(--sc-accent) 13%, var(--sc-surface));
+  }
+  body { font-feature-settings: "tnum" 1, "ss01" 1; }
+  h1, h2, h3 { margin: 0; font-weight: 600; }
+  p { margin: 0; }
+
+  /* ------------------------------------------------------ app chrome -- */
+  .bar {
+    position: fixed; inset: 0 0 auto 0; z-index: var(--sc-z-chrome);
+    height: var(--bar-h);
+    display: flex; align-items: center; gap: var(--sc-5);
+    padding-inline: var(--sc-gutter);
+    background: color-mix(in oklab, var(--sc-canvas) 92%, transparent);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: saturate(1.2) blur(10px);
+  }
+  .mark {
+    display: flex; align-items: center; gap: var(--sc-3);
+    font-family: var(--sc-font-display); font-stretch: 112%; font-weight: 650;
+    font-size: var(--sc-t-sm); letter-spacing: -0.01em; text-decoration: none; white-space: nowrap;
+  }
+  .mark__glyph { width: 1.25rem; height: 1.25rem; display: grid; grid-template-columns: 1fr 0.42fr; gap: 3px; }
+  .mark__glyph i { display: block; border-radius: 2px; background: var(--sc-ink); }
+  .mark__glyph i:last-child { background: var(--sc-accent); }
+  .tabs { display: flex; gap: var(--sc-1); margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+  .tabs a {
+    display: block; padding: 0.4rem 0.7rem; border-radius: var(--sc-r-sm);
+    font-size: var(--sc-t-sm); color: var(--sc-ink-soft); text-decoration: none; white-space: nowrap;
+    transition: color var(--sc-d-fast) var(--sc-ease-out), background-color var(--sc-d-fast) var(--sc-ease-out);
+  }
+  .tabs a[aria-current="true"] { color: var(--sc-ink); background: color-mix(in oklab, var(--sc-ink) 8%, transparent); }
+  @media (hover: hover) and (pointer: fine) { .tabs a:hover { color: var(--sc-ink); } }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--sc-2);
+    min-height: 2.5rem; padding: 0 1.05rem; border: 0; border-radius: var(--sc-r-sm);
+    background: var(--sc-accent); color: var(--sc-accent-ink);
+    font-weight: 600; font-size: var(--sc-t-sm); text-decoration: none; white-space: nowrap; cursor: pointer;
+    box-shadow: var(--sc-e1), inset 0 1px 0 color-mix(in oklab, white 30%, transparent);
+    transition: transform 120ms var(--sc-ease-out), background-color var(--sc-d-fast) var(--sc-ease-out);
+  }
+  .btn:active { transform: translateY(1px) scale(0.98); }
+  @media (hover: hover) and (pointer: fine) { .btn:hover { background: color-mix(in oklab, var(--sc-accent) 88%, white); } }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .bar .btn { margin-left: auto; min-height: 2.25rem; }
+
+  .status {
+    position: fixed; inset: auto 0 0 0; z-index: var(--sc-z-chrome);
+    height: var(--status-h);
+    display: flex; align-items: center; gap: var(--sc-5);
+    padding-inline: var(--sc-gutter);
+    font-size: var(--sc-t-xs); color: var(--sc-ink-soft);
+    background: color-mix(in oklab, var(--sc-canvas) 94%, transparent);
+    border-top: 1px solid var(--line);
+  }
+  .status b { color: var(--sc-ink); font-weight: 550; }
+  .status__you { margin-left: auto; display: flex; align-items: center; gap: var(--sc-2); white-space: nowrap; }
+  .status__you i { width: 0.55rem; height: 0.55rem; border-radius: 2px; border: 1px dashed var(--sc-ink-soft); }
+  .status__you.is-filled i { border: 0; background: var(--sc-accent); }
+  .status__sample { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* --------------------------------------------------------- surface -- */
+  .frame {
+    position: absolute; inset: var(--bar-h) 0 var(--status-h) 0;
+    display: flex; flex-direction: column; gap: var(--sc-5);
+    padding: var(--sc-5) var(--sc-gutter) var(--sc-4);
+  }
+  .doc-head { display: flex; align-items: end; justify-content: space-between; gap: var(--sc-6); }
+  .doc-title {
+    font-family: var(--sc-font-display); font-stretch: 108%; font-weight: 620;
+    font-size: var(--sc-t-2xl); line-height: 1.02; letter-spacing: -0.03em; text-wrap: balance;
+  }
+  .doc-help { max-width: 44ch; color: var(--sc-ink-soft); font-size: var(--sc-t-sm); line-height: 1.55; text-wrap: pretty; }
+
+  .sheet {
+    --cols: minmax(12rem, 1.6fr) 4.5rem 4.75rem 5.5rem repeat(12, minmax(2.5rem, 1fr)) 4.5rem;
+    position: relative;
+    background: var(--sc-surface);
+    border-radius: var(--sc-r-md);
+    box-shadow: var(--sc-e3), var(--sc-edge);
+    font-size: 0.78rem; line-height: 1.2;
+    overflow: hidden;
+    transition: opacity 0ms;
+  }
+  .row {
+    position: relative;
+    display: grid; grid-template-columns: var(--cols); align-items: center;
+    min-height: var(--rh);
+    border-bottom: 1px solid var(--line);
+  }
+  .row:last-child { border-bottom: 0; }
+  .row > * { padding-inline: 0.55rem; min-width: 0; }
+  .row--head { min-height: calc(var(--rh) + 0.4rem); color: var(--sc-ink-soft); font-size: 0.7rem; letter-spacing: 0.01em; }
+  .row--head > * { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row--section { min-height: calc(var(--rh) * 0.92); background: color-mix(in oklab, var(--sc-ink) 3.5%, transparent); }
+  .row--section > * {
+    grid-column: 1 / -1; font-size: 0.66rem; font-weight: 600; letter-spacing: 0.09em;
+    text-transform: uppercase; color: var(--sc-ink-soft);
+  }
+  .c-q { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .c-latest { font-weight: 550; }
+  .c-change { color: var(--sc-ink-soft); }
+  .c-change.is-up::before, .c-change.is-down::before { margin-right: 1px; }
+  .c-trend svg { width: 100%; height: calc(var(--rh) * 0.62); overflow: visible; }
+  .c-trend polyline { fill: none; stroke: var(--sc-accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+  .c-week { color: var(--sc-ink); }
+  .c-week > span {
+    display: inline-block; opacity: 0; transform: translateY(5px);
+    transition: opacity 220ms var(--sc-ease-out), transform 260ms var(--sc-ease-out);
+    transition-delay: calc(var(--r, 0) * 14ms);
+  }
+  .c-week.is-on > span { opacity: 1; transform: none; }
+  .row--head .c-week { color: var(--sc-ink-soft); transition: color 200ms var(--sc-ease-out), background-color 200ms var(--sc-ease-out); }
+  .row--head .c-week.is-on { color: var(--sc-ink); }
+  .c-week.is-new { background: color-mix(in oklab, var(--sc-accent) 9%, transparent); }
+  .row--head .c-week.is-new { color: var(--sc-accent); }
+  .dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--sc-ink-soft); vertical-align: middle; }
+
+  /* The You column: present on every sheet, empty until the visitor fills it. */
+  .c-you { position: relative; align-self: stretch; display: flex; align-items: center; justify-content: flex-end; }
+  .c-you::before {
+    content: ""; position: absolute; inset: 3px 4px;
+    border: 1px dashed color-mix(in oklab, var(--sc-accent) 42%, transparent); border-radius: 4px;
+  }
+  .row--section .c-you { display: none; }
+  .c-you span { position: relative; color: var(--sc-accent); font-weight: 600; }
+  .row--head .c-you { color: var(--sc-accent); justify-content: center; }
+  .row--head .c-you::before { border-style: solid; background: color-mix(in oklab, var(--sc-accent) 8%, transparent); }
+
+  /* Trend lines: one per numeric row, wiped in over the week cells. */
+  .c-line {
+    position: absolute; top: 0; bottom: 0; left: var(--line-l, 50%); width: var(--line-w, 40%);
+    background: var(--sc-surface); pointer-events: none; padding: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  .c-line svg { position: absolute; top: 12%; left: 3rem; width: calc(100% - 6rem); height: 76%; overflow: visible; }
+  .c-line polyline { fill: none; stroke: var(--sc-accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+  .c-line .end {
+    position: absolute; top: 50%; translate: 0 -50%; font-size: 0.7rem; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .c-line .end--a { left: 0.4rem; color: var(--sc-ink-soft); }
+  .c-line .end--b { right: 0.4rem; color: var(--sc-ink); font-weight: 600; }
+  .sheet--trend .row--head .c-change { color: var(--sc-ink-soft); }
+  .since { display: none; }
+  .sheet.is-since .since { display: inline; }
+  .sheet.is-since .chg { display: none; }
+  .sheet.is-since .c-change:not(.row--head *) { color: var(--sc-ink); font-weight: 550; }
+  .peak-line {
+    font-family: var(--sc-font-display); font-stretch: 108%; font-weight: 600;
+    font-size: var(--sc-t-lg); letter-spacing: -0.015em; color: var(--sc-ink);
+  }
+
+  /* -------------------------------------------------------- notes log -- */
+  .notes { padding-block: var(--sc-5) var(--sc-section); }
+  .notes__grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: var(--sc-9); align-items: start; }
+  .notes__intro { position: sticky; top: calc(var(--bar-h) + var(--sc-6)); }
+  .sec-title {
+    font-family: var(--sc-font-display); font-stretch: 108%; font-weight: 620;
+    font-size: var(--sc-t-xl); line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance;
+  }
+  .sec-help { margin-top: var(--sc-3); color: var(--sc-ink-soft); font-size: var(--sc-t-sm); max-width: 38ch; }
+  .log { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-strong); }
+  .log li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--sc-5); padding-block: var(--sc-5); border-bottom: 1px solid var(--line); }
+  .log time { font-size: var(--sc-t-xs); color: var(--sc-ink-soft); padding-top: 0.2rem; }
+  .log time b { display: block; color: var(--sc-ink); font-weight: 600; font-size: var(--sc-t-sm); }
+  .log .client { font-size: var(--sc-t-sm); color: var(--sc-ink-soft); }
+  .log .client::before { content: "Client: "; color: color-mix(in oklab, var(--sc-ink-soft) 80%, transparent); }
+  .log .coach { margin-top: var(--sc-2); font-size: var(--sc-t-base); line-height: 1.5; max-width: 58ch; }
+  .log .coach::before { content: "Coach: "; color: var(--sc-accent); font-weight: 600; }
+
+  /* ---------------------------------------------------- question rail -- */
+  .rail-frame { position: absolute; inset: var(--bar-h) 0 var(--status-h) 0; display: flex; flex-direction: column; justify-content: center; }
+  .rail { display: flex; gap: var(--sc-5); padding-inline: var(--sc-gutter); width: max-content; align-items: flex-start; }
+  .rail__lead { width: min(24rem, 78vw); align-self: center; padding-right: var(--sc-6); }
+  .q-panel {
+    width: min(23rem, 80vw); display: flex; flex-direction: column; gap: var(--sc-4);
+    padding: var(--sc-5); border-radius: var(--sc-r-md);
+    background: var(--sc-surface); box-shadow: var(--sc-e2), var(--sc-edge);
+  }
+  .q-panel h3 { font-family: var(--sc-font-display); font-stretch: 108%; font-size: var(--sc-t-lg); letter-spacing: -0.015em; }
+  .q-panel ol { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  .q-panel li { padding-block: 0.5rem; border-bottom: 1px solid var(--line); font-size: var(--sc-t-sm); line-height: 1.4; }
+  .q-panel .why { font-size: var(--sc-t-sm); color: var(--sc-ink-soft); line-height: 1.5; }
+  .q-panel figure { margin: var(--sc-2) 0 0; }
+  .q-panel figure svg { width: 100%; height: 3.25rem; overflow: visible; }
+  .q-panel figure polyline { fill: none; stroke: var(--sc-accent); stroke-width: 1.75; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .q-panel figure circle { fill: var(--sc-accent); }
+  .q-panel figcaption { margin-top: var(--sc-2); font-size: var(--sc-t-xs); color: var(--sc-ink-soft); }
+
+  /* ------------------------------------------------------- your week -- */
+  .yours { padding-block: var(--sc-section) calc(var(--status-h) + var(--sc-6)); }
+  .yours__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: var(--sc-9); align-items: start; }
+  .yours__text { position: sticky; top: calc(var(--bar-h) + var(--sc-7)); display: flex; flex-direction: column; gap: var(--sc-4); }
+  .yours__text .doc-title { font-size: var(--sc-t-3xl); }
+  .yours__text .sc-body { color: var(--sc-ink-soft); }
+  .col {
+    background: var(--sc-surface); border-radius: var(--sc-r-md); box-shadow: var(--sc-e3), var(--sc-edge);
+    overflow: hidden;
+  }
+  .col__head {
+    display: flex; justify-content: space-between; align-items: baseline; gap: var(--sc-4);
+    padding: 0.85rem 1rem; border-bottom: 1px solid var(--line);
+    background: color-mix(in oklab, var(--sc-accent) 8%, transparent);
+  }
+  .col__head strong { color: var(--sc-accent); font-weight: 650; }
+  .col__head span { font-size: var(--sc-t-xs); color: var(--sc-ink-soft); }
+  .col fieldset { margin: 0; padding: 0; border: 0; }
+  .col legend {
+    width: 100%; padding: 0.55rem 1rem; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--sc-ink-soft); background: color-mix(in oklab, var(--sc-ink) 3.5%, transparent); border-bottom: 1px solid var(--line);
+  }
+  .field { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; gap: var(--sc-4); align-items: center; padding: 0.4rem 0.6rem 0.4rem 1rem; border-bottom: 1px solid var(--line); }
+  .field--wide { grid-template-columns: 1fr; gap: var(--sc-2); padding-block: 0.6rem; }
+  .field label { font-size: var(--sc-t-sm); line-height: 1.35; }
+  .field input, .field textarea {
+    width: 100%; min-height: 2.5rem; padding: 0.4rem 0.6rem; border-radius: var(--sc-r-sm);
+    background: var(--sc-canvas); border: 1px dashed color-mix(in oklab, var(--sc-accent) 45%, transparent);
+    text-align: right; font-variant-numeric: tabular-nums;
+    transition: border-color var(--sc-d-fast) var(--sc-ease-out), background-color var(--sc-d-fast) var(--sc-ease-out);
+  }
+  .field textarea { text-align: left; min-height: 4.5rem; resize: vertical; line-height: 1.45; }
+  .field input[type="text"] { text-align: left; }
+  .field input:not(:placeholder-shown), .field textarea:not(:placeholder-shown) { border-style: solid; border-color: var(--sc-accent); }
+  .field input::placeholder, .field textarea::placeholder { color: color-mix(in oklab, var(--sc-ink-soft) 70%, transparent); }
+  .field input:focus-visible, .field textarea:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 1px; }
+  .col__foot { display: flex; align-items: center; gap: var(--sc-4); flex-wrap: wrap; padding: 1rem; }
+  .col__foot .btn { min-height: 2.75rem; font-size: var(--sc-t-base); }
+  .msg { font-size: var(--sc-t-sm); color: var(--sc-ink-soft); }
+  .msg.is-done { color: var(--sc-ink); }
+  .msg.is-error { color: #ffb4a2; }
+  .fine { margin-top: var(--sc-8); padding-top: var(--sc-5); border-top: 1px solid var(--line); font-size: var(--sc-t-xs); color: var(--sc-ink-soft); display: flex; flex-wrap: wrap; gap: var(--sc-2) var(--sc-6); }
+  .fine a { color: var(--sc-ink); }
+
+  noscript p { padding: var(--sc-4); border: 1px solid var(--line-strong); border-radius: var(--sc-r-sm); font-size: var(--sc-t-sm); }
+
+  /* ---------------------------------------------------- breakpoints -- */
+  @media (max-width: 1099px) {
+    .sheet { --cols: minmax(9rem, 1.6fr) 4.25rem 4.5rem 4.75rem repeat(4, minmax(2.9rem, 1fr)) 4.25rem; }
+    .c-week:not(.is-vis) { display: none; }
+    .notes__grid { gap: var(--sc-7); }
+  }
+  @media (max-width: 860px) {
+    .tabs { display: none; }
+    .doc-head { flex-direction: column; align-items: start; gap: var(--sc-2); }
+    .notes__grid, .yours__grid { grid-template-columns: 1fr; gap: var(--sc-6); }
+    .notes__intro, .yours__text { position: static; }
+    .yours__text .doc-title { font-size: var(--sc-t-2xl); }
+  }
+  @media (max-width: 699px) {
+    :root { --rh: clamp(1.12rem, calc((100svh - var(--bar-h) - var(--status-h) - 10.5rem) / 19), 1.75rem); }
+    .sheet { --cols: minmax(0, 1fr) 3.3rem repeat(2, 3.1rem) 3.3rem; font-size: 0.72rem; }
+    .c-latest, .c-change { display: none; }
+    .row > * { padding-inline: 0.4rem; }
+    .frame { gap: var(--sc-4); padding-top: var(--sc-4); }
+    .doc-title { font-size: clamp(1.6rem, 7.4vw, 2.1rem); }
+    .doc-help { font-size: 0.86rem; }
+    .status__sample .long { display: none; }
+    .log li { grid-template-columns: 1fr; gap: var(--sc-2); }
+    .field { grid-template-columns: minmax(0, 1fr) 6.25rem; }
+    .c-line svg { left: 2.4rem; width: calc(100% - 4.8rem); }
+  }
+  @media (max-height: 640px) and (max-width: 699px) {
+    .doc-help { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .c-week > span { transition: opacity 120ms linear; transform: none; transition-delay: 0ms; }
+  }
+</style>
+</head>
+<body>
+
+<span data-sc-progress></span>
+<div class="sc-grain" aria-hidden="true"></div>
+
+<header class="bar">
+  <a class="mark" href="#sheet" aria-label="Weekly Check-In, back to the sheet">
+    <span class="mark__glyph" aria-hidden="true"><i></i><i></i></span>
+    Weekly Check-In
+  </a>
+  <nav aria-label="Views">
+    <ul class="tabs">
+      <li><a href="#sheet" data-tab="sheet">Sheet</a></li>
+      <li><a href="#notes" data-tab="notes">Notes</a></li>
+      <li><a href="#questions" data-tab="questions">Questions</a></li>
+      <li><a href="#trends" data-tab="trends">Trends</a></li>
+      <li><a href="#your-week" data-tab="your-week">Your week</a></li>
+    </ul>
+  </nav>
+  <a class="btn" href="#your-week" data-start>Start week one</a>
+</header>
+
+<main>
+
+  <!-- 1 · Curiosity / Doubt: the sheet holds while weeks 1 to 6 commit. -->
+  <section id="sheet" data-sc-act="pin" data-sc-span="2.4" data-sc-drift="#0b110e">
+    <div data-sc-stage>
+      <div class="frame">
+        <div class="doc-head">
+          <h1 class="doc-title">Every Monday, one column.</h1>
+          <p class="doc-help">Your coach reads it the same day. Scroll through a sample client's first twelve weeks. The empty column at the end is yours.</p>
+        </div>
+        <div class="sheet" id="sheet-a" role="table" aria-label="Sample client check-in, weeks 1 to 6"></div>
+        <noscript><p>This sheet runs in your browser. Without JavaScript you can still <a href="checkin-template.csv" download>download the blank check-in sheet (CSV)</a> and import it into Google Sheets.</p></noscript>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · Clarity: the coach's notes log, ordinary flow. -->
+  <section id="notes" class="notes" data-sc-act="flow">
+    <div class="sc-wrap notes__grid">
+      <div class="notes__intro" data-sc-in>
+        <h2 class="sec-title">The numbers bounce. The notes read them.</h2>
+        <p class="sec-help">Every column gets a reply. One or two sentences on what actually moved, and what to do on Tuesday.</p>
+      </div>
+      <ol class="log" id="log" data-sc-in data-sc-stagger="60"></ol>
+    </div>
+  </section>
+
+  <!-- 3 · Breadth: the questions travel sideways. -->
+  <section id="questions" data-sc-act="pan" data-sc-span="2.6">
+    <div data-sc-stage>
+      <div class="rail-frame">
+        <div class="rail" id="rail" data-sc-pan="0.08">
+          <div class="rail__lead">
+            <h2 class="sec-title">Thirteen questions, every Monday.</h2>
+            <p class="sec-help">About four minutes on a phone. Each one is there because it answers something the others cannot.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · PEAK: authored silence, weeks 7 to 12 land, the numbers become lines. -->
+  <section id="trends" data-sc-act="pin" data-sc-span="3.6" data-sc-drift="#0f1813">
+    <div data-sc-stage>
+      <div class="frame">
+        <div class="doc-head">
+          <h2 class="doc-title" id="trend-title">Weeks seven to twelve.</h2>
+          <p class="peak-line" data-sc-cue="0.66 1 0.06 0.02">Twelve Mondays. None of them dramatic. All of them written down.</p>
+        </div>
+        <div class="sheet sheet--trend" id="sheet-b" role="table" aria-label="Sample client check-in, weeks 1 to 12"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · Resolve: the You column takes the cursor. Last element on the page. -->
+  <section id="your-week" class="yours" data-sc-act="flow">
+    <div class="sc-wrap">
+      <div class="yours__grid">
+        <div class="yours__text" data-sc-in data-sc-stagger="70">
+          <h2 class="doc-title">Your column.</h2>
+          <p class="sc-body">Fill in this Monday. You get the same sheet the sample client used, with your week one already in it. Import it into Google Sheets and keep going every Monday.</p>
+          <p class="sc-body">Answer what you can. Blank is fine. Nothing you type leaves this page.</p>
+        </div>
+        <form class="col" id="you-form" method="post" action="#" novalidate data-sc-in>
+          <div class="col__head"><strong>You</strong><span id="you-date">Week 1</span></div>
+          <div id="you-fields"></div>
+          <div class="col__foot">
+            <button class="btn" type="submit" data-start-submit>Start week one</button>
+            <p class="msg" id="you-msg" role="status" aria-live="polite">Downloads your sheet as a CSV.</p>
+          </div>
+        </form>
+      </div>
+      <footer class="fine">
+        <span>The sample client and every number above are illustrative, not a real result.</span>
+        <a href="checkin-template.csv" download>Blank check-in sheet (CSV)</a>
+      </footer>
+    </div>
+  </section>
+
+</main>
+
+<div class="status" role="status" aria-live="off">
+  <span class="status__sample"><b>Sample client</b> · <span id="st-week">Week 1 of 12</span><span class="long"> · Illustrative numbers, not a real result</span></span>
+  <span class="status__you" id="st-you"><i aria-hidden="true"></i><span>You: empty</span></span>
+</div>
+
+<script src="scrollcraft.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------ data
+     The sample client. Fictional and labelled as such on every screen.
+     Row order and question wording follow checkin-template.csv. */
+  var WEEKS = 12;
+  var START = new Date(2026, 7, 17); // Monday 17 Aug 2026, the template's seed
+  var ROWS = [
+    { s: "Training" },
+    { k: "mob",  q: "Mobility training: sessions completed this week", short: "Mobility sessions", d: 0, v: [0,1,1,2,2,2,3,2,3,3,3,3] },
+    { k: "str",  q: "Strength workouts: sessions completed this week", short: "Strength sessions", d: 0, v: [2,3,3,3,3,4,4,4,4,4,4,4] },
+    { k: "sets", q: "Total working sets completed this week", short: "Working sets", d: 0, v: [28,36,38,42,44,48,50,52,54,56,58,60] },
+    { k: "mb",   q: "Mood before training, on average (1 to 10)", short: "Mood before (1 to 10)", d: 0, v: [5,5,6,5,6,6,6,7,6,7,7,7] },
+    { k: "ma",   q: "Mood after training, on average (1 to 10)", short: "Mood after (1 to 10)", d: 0, v: [7,7,7,7,8,7,8,8,8,8,8,9] },
+    { s: "Body" },
+    { k: "wt",   q: "Body weight (lb)", short: "Body weight (lb)", d: 1, v: [204.6,205.8,204.1,205.2,203.9,203.4,203.8,202.6,201.9,202.3,201.0,200.4] },
+    { k: "waist",q: "Waist measurement (in)", short: "Waist (in)", d: 2, v: [37.5,37.25,37.25,37.0,37.0,36.75,36.75,36.5,36.5,36.25,36.0,36.0] },
+    { s: "Cardio" },
+    { k: "cs",   q: "Cardio: sessions completed this week", short: "Cardio sessions", d: 0, v: [1,2,2,2,3,3,3,3,4,3,4,4] },
+    { k: "ct",   q: "Cardio: type (walk, bike, row, etc.)", short: "Cardio type", text: true,
+      v: ["Walk","Walk","Walk, bike","Bike","Bike","Bike, row","Row","Bike, row","Row","Walk, row","Row","Bike, row"] },
+    { k: "cl",   q: "Cardio: average length of each session (min)", short: "Cardio length (min)", d: 0, v: [20,22,25,25,28,30,30,32,32,35,35,36] },
+    { s: "Heart & recovery" },
+    { k: "rhr",  q: "Resting heart rate (bpm)", short: "Resting HR (bpm)", d: 0, v: [68,68,67,67,66,65,65,64,63,63,62,61] },
+    { k: "hrr",  q: "Heart rate recovery: bpm drop 1 min after peak effort", short: "HR recovery (bpm, 1 min)", d: 0, v: [18,19,19,20,21,21,22,23,24,24,25,26] },
+    { s: "Notes" },
+    { k: "notes",q: "Wins, challenges, anything your coach should know", short: "Notes to coach", text: true, note: true,
+      v: ["First week. Squats felt awkward.","Scale went up. Annoyed.","Slept badly Thursday.","Scale up again. Waist down?","Stairs at work felt easier.","Added a row session.",
+          "Travel week, hotel gym.","Jeans fit differently.","Best squat session yet.","Missed one session, sick kid.","Ran for the bus, fine after.","Twelve weeks. Kept every Monday."] }
+  ];
+  var COACH = [
+    "Baseline. Nothing to fix yet. We only needed a starting column.",
+    "Scale up 1.2 lb, waist down a quarter inch. New training volume holds water. Stay the course.",
+    "Weight back down, mood before training up a point. Keep the bike; you clearly like it more than walking.",
+    "Up again on the scale, down again on the tape. This month the tape is the number we trust.",
+    "Resting heart rate is two beats under week one. That is the engine changing, quietly.",
+    "Six columns. No single week looks like much. Read across the row, not down the column."
+  ];
+  var WHY = {
+    "Training": { keys: ["mob","str","sets","mb","ma"], why: "Sessions and sets say whether the plan happened. Mood before and after says whether it can keep happening.", chart: "sets" },
+    "Body": { keys: ["wt","waist"], why: "Weight moves with water, salt and sleep. Waist moves with fat. Read together, they argue less.", chart: "waist" },
+    "Cardio": { keys: ["cs","ct","cl"], why: "How often, what kind, how long. Enough to watch the base build without a chest strap.", chart: "cl" },
+    "Heart & recovery": { keys: ["rhr","hrr"], why: "Resting heart rate and the drop in the first minute after a hard effort. Slow numbers, and honest ones.", chart: "rhr" },
+    "Notes": { keys: ["notes"], why: "One free line. Most Mondays it is the first thing the coach reads.", chart: null }
+  };
+  var byKey = {}; ROWS.forEach(function (r) { if (r.k) byKey[r.k] = r; });
+
+  var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function weekDate(i) { var d = new Date(START); d.setDate(d.getDate() + 7 * i); return d; }
+  function fmtDate(d) { return d.getDate() + " " + MONTHS[d.getMonth()]; }
+  function fmt(v, d) { return v.toFixed(d); }
+  function signed(v, d) {
+    var s = Math.abs(v).toFixed(d);
+    if (Number(s) === 0) return "0";
+    return (v > 0 ? "+" : "−") + s;
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function points(vals, w, h, pad) {
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    var span = hi - lo || 1, n = vals.length;
+    return vals.map(function (v, i) {
+      var x = n === 1 ? w / 2 : (i / (n - 1)) * w;
+      var y = pad + (1 - (v - lo) / span) * (h - pad * 2);
+      return x.toFixed(1) + "," + y.toFixed(1);
+    }).join(" ");
+  }
+  function spark(vals, w, h, pad) {
+    var svg = document.createElementNS(SVGNS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    var pl = document.createElementNS(SVGNS, "polyline");
+    pl.setAttribute("points", points(vals, w, h, pad));
+    svg.appendChild(pl);
+    return svg;
+  }
+
+  /* The visitor's own Monday: the next one, or today if today is Monday. */
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var youDate = new Date(today); youDate.setDate(today.getDate() + ((8 - today.getDay()) % 7));
+  var you = {};
+
+  /* ------------------------------------------------------- sheet render */
+  function buildSheet(root, opts) {
+    var rows = [];
+    var head = el("div", "row row--head"); head.setAttribute("role", "row");
+    function hc(cls, text) { var c = el("div", cls, text); c.setAttribute("role", "columnheader"); head.appendChild(c); return c; }
+    hc("c-q", "Question");
+    hc("c-num c-latest", "Latest");
+    var chHead = hc("c-num c-change", "Change");
+    hc("c-trend", "Trend");
+    var weekHeads = [];
+    for (var w = 0; w < WEEKS; w++) {
+      var c = hc("c-num c-week", fmtDate(weekDate(w)));
+      c.dataset.w = w + 1;
+      c.setAttribute("aria-label", "Week " + (w + 1) + ", " + fmtDate(weekDate(w)));
+      weekHeads.push(c);
+    }
+    var yh = hc("c-you", "You"); yh.setAttribute("aria-label", "Your column, " + fmtDate(youDate));
+    root.appendChild(head);
+
+    var r = 0;
+    ROWS.forEach(function (def) {
+      var row = el("div", "row"); row.setAttribute("role", "row");
+      if (def.s) {
+        row.classList.add("row--section");
+        var sc = el("div", "", def.s); sc.setAttribute("role", "rowheader"); row.appendChild(sc);
+        root.appendChild(row); return;
+      }
+      r++;
+      row.style.setProperty("--r", r);
+      var q = el("div", "c-q", def.short); q.setAttribute("role", "rowheader"); q.title = def.q; row.appendChild(q);
+      var latest = el("div", "c-num c-latest"); latest.setAttribute("role", "cell"); row.appendChild(latest);
+      var change = el("div", "c-num c-change"); change.setAttribute("role", "cell"); row.appendChild(change);
+      var chg = el("span", "chg"); change.appendChild(chg);
+      var trend = el("div", "c-trend"); trend.setAttribute("role", "cell"); row.appendChild(trend);
+      var cells = [];
+      for (var w = 0; w < WEEKS; w++) {
+        var c = el("div", "c-num c-week"); c.setAttribute("role", "cell"); c.dataset.w = w + 1;
+        var inner = el("span");
+        if (def.note) { inner.appendChild(el("i", "dot")); inner.setAttribute("aria-label", def.v[w]); c.title = def.v[w]; }
+        else if (def.text) { inner.textContent = def.v[w].split(",")[0].slice(0, 4); c.title = def.v[w]; }
+        else inner.textContent = fmt(def.v[w], def.d);
+        c.appendChild(inner); row.appendChild(c); cells.push(c);
+      }
+      var yc = el("div", "c-num c-you"); yc.setAttribute("role", "cell"); yc.dataset.k = def.k;
+      yc.appendChild(el("span")); row.appendChild(yc);
+
+      var line = null, since = null;
+      if (opts.trend && !def.text) {
+        line = el("div", "c-line");
+        line.setAttribute("aria-hidden", "true");
+        line.setAttribute("data-sc-reveal", "left");
+        var from = 0.5 + r * 0.012;
+        line.setAttribute("data-sc-reveal-at", from.toFixed(3) + " " + (from + 0.16).toFixed(3));
+        line.appendChild(spark(def.v, 1200, 100, 6));
+        line.appendChild(el("span", "end end--a", fmt(def.v[0], def.d)));
+        line.appendChild(el("span", "end end--b", fmt(def.v[WEEKS - 1], def.d)));
+        row.appendChild(line);
+        var delta = def.v[WEEKS - 1] - def.v[0];
+        since = el("span", "since");
+        if (delta > 0) since.appendChild(document.createTextNode("+"));
+        var cnt = el("span", "", "0");
+        var tpl = delta.toFixed(def.d);
+        cnt.setAttribute("data-sc-count", "0 " + tpl);
+        cnt.setAttribute("data-sc-count-at", "0.6 0.8");
+        since.appendChild(cnt);
+        change.appendChild(since);
+      }
+      root.appendChild(row);
+      rows.push({ def: def, row: row, latest: latest, change: change, chg: chg, trend: trend, cells: cells, since: since });
+    });
+    return { root: root, rows: rows, weekHeads: weekHeads, chHead: chHead, cur: -1, vis: "" };
+  }
+
+  function visibleCount() {
+    if (matchMedia("(max-width: 699px)").matches) return 2;
+    if (matchMedia("(max-width: 1099px)").matches) return 4;
+    return WEEKS;
+  }
+
+  function setWeek(S, cur, force) {
+    var n = visibleCount();
+    var start = n >= WEEKS ? 1 : Math.max(1, Math.min(cur, WEEKS) - n + 1);
+    var vis = start + ":" + n;
+    if (cur === S.cur && vis === S.vis && !force) return;
+    S.cur = cur; S.vis = vis;
+    S.weekHeads.forEach(function (h, i) {
+      var w = i + 1;
+      h.classList.toggle("is-on", w <= cur);
+      h.classList.toggle("is-new", w === cur);
+      h.classList.toggle("is-vis", w >= start && w < start + n);
+    });
+    S.rows.forEach(function (R) {
+      var def = R.def;
+      R.cells.forEach(function (c, i) {
+        var w = i + 1;
+        c.classList.toggle("is-on", w <= cur);
+        c.classList.toggle("is-new", w === cur);
+        c.classList.toggle("is-vis", w >= start && w < start + n);
+      });
+      var vals = def.v.slice(0, cur);
+      var last = vals[vals.length - 1];
+      if (def.note) { R.latest.textContent = ""; R.latest.title = last; }
+      else if (def.text) { R.latest.textContent = last.split(",")[0]; R.latest.title = last; }
+      else R.latest.textContent = fmt(last, def.d);
+      if (!def.text) R.chg.textContent = vals.length < 2 ? "" : signed(vals[vals.length - 1] - vals[vals.length - 2], def.d);
+      R.trend.textContent = "";
+      if (!def.text && vals.length > 1) R.trend.appendChild(spark(vals, 100, 30, 3));
+    });
+  }
+
+  function setSince(S, on) {
+    if (S.since === on) return;
+    S.since = on;
+    S.root.classList.toggle("is-since", on);
+    S.chHead.textContent = on ? "vs wk 1" : "Change";
+  }
+
+  function measureLines(S) {
+    var heads = S.weekHeads.filter(function (h) { return h.offsetParent !== null; });
+    if (!heads.length) return;
+    var phone = matchMedia("(max-width: 699px)").matches;
+    var startEl = phone ? S.root.querySelector(".row--head .c-trend") : heads[0];
+    var endEl = heads[heads.length - 1];
+    var base = S.root.getBoundingClientRect();
+    var a = startEl.getBoundingClientRect(), b = endEl.getBoundingClientRect();
+    S.root.style.setProperty("--line-l", (a.left - base.left) + "px");
+    S.root.style.setProperty("--line-w", (b.right - a.left) + "px");
+  }
+
+  var A = buildSheet(document.getElementById("sheet-a"), { trend: false });
+  var B = buildSheet(document.getElementById("sheet-b"), { trend: true });
+  setWeek(A, 1, true);
+  setWeek(B, 6, true);
+
+  /* ------------------------------------------------------------ notes log */
+  var log = document.getElementById("log");
+  COACH.forEach(function (c, i) {
+    var li = el("li");
+    var t = el("time"); t.dateTime = weekDate(i).toISOString().slice(0, 10);
+    t.appendChild(el("b", "", "Week " + (i + 1))); t.appendChild(document.createTextNode(fmtDate(weekDate(i))));
+    var body = el("div");
+    body.appendChild(el("p", "client", byKey.notes.v[i]));
+    body.appendChild(el("p", "coach", c));
+    li.appendChild(t); li.appendChild(body); log.appendChild(li);
+  });
+
+  /* ---------------------------------------------------------- question rail */
+  var rail = document.getElementById("rail");
+  Object.keys(WHY).forEach(function (name) {
+    var spec = WHY[name];
+    var art = el("article", "q-panel");
+    art.appendChild(el("h3", "", name));
+    var ol = el("ol");
+    spec.keys.forEach(function (k) { ol.appendChild(el("li", "", byKey[k].q)); });
+    art.appendChild(ol);
+    art.appendChild(el("p", "why", spec.why));
+    if (spec.chart) {
+      var def = byKey[spec.chart], six = def.v.slice(0, 6);
+      var fig = el("figure");
+      var svg = spark(six, 300, 52, 6);
+      fig.appendChild(svg);
+      fig.appendChild(el("figcaption", "", def.short + ", sample client, weeks 1 to 6: " + fmt(six[0], def.d) + " to " + fmt(six[5], def.d)));
+      art.appendChild(fig);
+    } else {
+      var fig2 = el("figure");
+      fig2.appendChild(el("figcaption", "", "Sample client, week 6: “" + byKey.notes.v[5] + "”"));
+      art.appendChild(fig2);
+    }
+    rail.appendChild(art);
+  });
+
+  /* ---------------------------------------------------------- your column */
+  var fieldsRoot = document.getElementById("you-fields");
+  document.getElementById("you-date").textContent = "Week 1 · Monday " + fmtDate(youDate);
+  var fs = null;
+  ROWS.forEach(function (def) {
+    if (def.s) { fs = el("fieldset"); fs.appendChild(el("legend", "", def.s)); fieldsRoot.appendChild(fs); return; }
+    var id = "f-" + def.k;
+    var wrap = el("div", "field" + (def.note ? " field--wide" : ""));
+    var lab = el("label", "", def.q); lab.htmlFor = id;
+    var inp;
+    if (def.note) { inp = el("textarea"); inp.rows = 2; inp.placeholder = "One line is plenty"; }
+    else {
+      inp = el("input");
+      if (def.text) { inp.type = "text"; inp.placeholder = "e.g. walk"; inp.autocomplete = "off"; }
+      else { inp.type = "text"; inp.inputMode = "decimal"; inp.placeholder = "–"; inp.pattern = "[0-9]*[.,]?[0-9]*"; inp.autocomplete = "off"; }
+    }
+    inp.id = id; inp.name = def.k; inp.dataset.k = def.k;
+    wrap.appendChild(lab); wrap.appendChild(inp); fs.appendChild(wrap);
+  });
+
+  var stYou = document.getElementById("st-you");
+  var TOTAL = ROWS.filter(function (r) { return r.k; }).length;
+  function syncYou() {
+    var filled = 0;
+    fieldsRoot.querySelectorAll("[data-k]").forEach(function (inp) {
+      var v = inp.value.trim(); you[inp.dataset.k] = v; if (v) filled++;
+    });
+    document.querySelectorAll(".c-you[data-k]").forEach(function (c) {
+      var v = you[c.dataset.k] || "";
+      var def = byKey[c.dataset.k];
+      c.firstChild.textContent = def.note ? (v ? "•" : "") : (def.text ? v.split(",")[0].slice(0, 4) : v);
+      c.title = v;
+    });
+    stYou.classList.toggle("is-filled", filled > 0);
+    stYou.lastChild.textContent = filled ? "You: " + filled + " of " + TOTAL + " answered" : "You: empty";
+  }
+  fieldsRoot.addEventListener("input", syncYou);
+
+  /* CSV in exactly the template's shape (generate_checkin_csv.py), with the
+     visitor's answers in column E and their Monday as the date seed. */
+  function colLetter(n) { var s = ""; while (n) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+  function csvCell(v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function buildCsv() {
+    var NW = 26, FIRST = 5, LAST = colLetter(FIRST + NW - 1);
+    var out = [];
+    out.push(["WEEKLY CLIENT CHECK-IN"]);
+    out.push(["How it works: each week, find the column with this week's date and answer every question down that column. Your coach sees your answers the moment you enter them. Columns B–D update automatically — leave them alone."]);
+    out.push([]);
+    var header = ["Question", "Latest", "Change vs last wk", "Trend", "=DATE(" + youDate.getFullYear() + "," + (youDate.getMonth() + 1) + "," + youDate.getDate() + ")"];
+    for (var i = 1; i < NW; i++) header.push("=" + colLetter(FIRST + i - 1) + "4+7");
+    out.push(header);
+    var rowNum = 5;
+    var LABELS = {
+      mob: "Mobility training — sessions completed this week", str: "Strength workouts — sessions completed this week",
+      sets: "Total working sets completed this week", mb: "Mood before training, on average (1–10)", ma: "Mood after training, on average (1–10)",
+      wt: "Body weight (lb)", waist: "Waist measurement (in)", cs: "Cardio — sessions completed this week",
+      ct: "Cardio — type (walk / bike / row / etc.)", cl: "Cardio — average length of each session (min)",
+      rhr: "Resting heart rate (bpm)", hrr: "Heart rate recovery — bpm drop 1 min after peak effort",
+      notes: "Wins, challenges, anything your coach should know"
+    };
+    ROWS.forEach(function (def) {
+      if (def.s) { out.push([def.s.toUpperCase()]); rowNum++; return; }
+      var r = "$E" + rowNum + ":$" + LAST + rowNum;
+      var latest = '=IFERROR(LET(v,FILTER(' + r + ',' + r + '<>""),INDEX(v,1,COLUMNS(v))),"")';
+      var change = def.text ? "" : '=IFERROR(LET(v,FILTER(' + r + ',' + r + '<>""),n,COLUMNS(v),IF(n<2,"",INDEX(v,1,n)-INDEX(v,1,n-1))),"")';
+      var trend = def.text ? "" : '=IFERROR(SPARKLINE(FILTER(' + r + ',' + r + '<>"")),"")';
+      var v = (you[def.k] || "").trim();
+      if (v && !def.text) v = v.replace(",", ".");
+      if (v && def.text && /^[=+\-@]/.test(v)) v = "'" + v; // keep free text from running as a formula
+      var row = [LABELS[def.k], latest, change, trend];
+      if (v) row.push(v);
+      out.push(row);
+      rowNum++;
+    });
+    return out.map(function (r) { return r.map(csvCell).join(","); }).join("\n") + "\n";
+  }
+
+  var form = document.getElementById("you-form");
+  var msg = document.getElementById("you-msg");
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    syncYou();
+    var bad = [];
+    ROWS.forEach(function (def) {
+      if (!def.k || def.text) return;
+      var v = (you[def.k] || "").replace(",", ".");
+      if (v && !/^\d+(\.\d+)?$/.test(v)) bad.push(def.short);
+    });
+    msg.classList.remove("is-done", "is-error");
+    if (bad.length) {
+      msg.classList.add("is-error");
+      msg.textContent = "Numbers only for: " + bad.join(", ") + ".";
+      var first = fieldsRoot.querySelector('[data-k="' + ROWS.filter(function (d) { return d.short === bad[0]; })[0].k + '"]');
+      if (first) first.focus();
+      return;
+    }
+    var blob = new Blob([buildCsv()], { type: "text/csv;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "weekly-check-in-" + youDate.toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    msg.classList.add("is-done");
+    msg.textContent = "Downloaded. In Google Sheets: File, Import, Upload. Next Monday, the next column.";
+  });
+
+  /* "Start week one" in the bar lands the cursor in the column. */
+  document.querySelector("[data-start]").addEventListener("click", function (e) {
+    e.preventDefault();
+    document.getElementById("your-week").scrollIntoView({ behavior: "instant", block: "start" });
+    var first = fieldsRoot.querySelector("input, textarea");
+    if (first) first.focus({ preventScroll: true });
+  });
+
+  /* ------------------------------------------------------- scroll driving */
+  ScrollCraft.mount(document.body);
+
+  var actA = document.getElementById("sheet");
+  var actB = document.getElementById("trends");
+  var stageA = actA.querySelector("[data-sc-stage]");
+  var stageB = actB.querySelector("[data-sc-stage]");
+  var trendTitle = document.getElementById("trend-title");
+  var stWeek = document.getElementById("st-week");
+  function prog(act) { return parseFloat(act.style.getPropertyValue("--sc-p")) || 0; }
+  function rawTop(act) { return act.getBoundingClientRect().top; }
+
+  var tabs = [].slice.call(document.querySelectorAll("[data-tab]"));
+  var sections = tabs.map(function (t) { return document.getElementById(t.dataset.tab); });
+  var lastTab = null, lastStatus = "";
+
+  function frame() {
+    var pa = prog(actA), pb = prog(actB);
+
+    // Act 1: week 1 is already in (the ground), weeks 2 to 6 commit.
+    var curA = Math.min(6, 1 + Math.floor(Math.max(0, pa - 0.06) / 0.16));
+    setWeek(A, curA);
+    stageA.setAttribute("data-sc-verify-state", "w" + curA);
+
+    // Act 4: authored silence (dim, 0 to 0.14), weeks 7 to 12 (0.14 to 0.5),
+    // lines wipe in (engine reveal, ~0.5 to 0.86), since-week-one (0.58+).
+    var dim = pb < 0.14 ? 1 - 0.4 * (pb / 0.14) : Math.min(1, 0.6 + (pb - 0.14) / 0.06 * 0.4);
+    B.root.style.opacity = dim.toFixed(2);
+    var curB = pb < 0.14 ? 6 : Math.min(12, 6 + Math.ceil((pb - 0.14) / 0.06));
+    setWeek(B, curB);
+    setSince(B, pb >= 0.58);
+    trendTitle.textContent = pb >= 0.5 ? "Twelve weeks, read across." : "Weeks seven to twelve.";
+    stageB.setAttribute("data-sc-verify-state", "d" + dim.toFixed(2) + "w" + curB + (pb >= 0.58 ? "s" : ""));
+
+    // Status bar: which week of the sample the visitor is looking at.
+    var top = rawTop(actB), vh = innerHeight;
+    var wk = top < vh * 0.5 ? curB : curA;
+    var st = "Week " + wk + " of 12";
+    if (st !== lastStatus) { stWeek.textContent = st; lastStatus = st; }
+
+    // Tabs: the section whose top has passed the bar.
+    var active = null;
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].getBoundingClientRect().top <= vh * 0.45) active = tabs[i];
+    }
+    if (active !== lastTab) {
+      tabs.forEach(function (t) { t.setAttribute("aria-current", t === active ? "true" : "false"); });
+      lastTab = active;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function relayout() {
+    setWeek(A, A.cur, true); setWeek(B, B.cur, true);
+    measureLines(B);
+  }
+  addEventListener("resize", relayout);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(relayout);
+  relayout();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
