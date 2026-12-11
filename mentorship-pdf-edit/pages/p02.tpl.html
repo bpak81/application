@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,200..900&family=Cormorant+Garamond:ital,wght@0,300;1,300&display=block">
+<style>
+html,body{margin:0;width:612pt;height:792pt;background:transparent}
+.patch{position:absolute;left:48pt;top:200pt;width:516pt;height:%PATCHH%pt;background:rgb(8,24,47)}
+.wrap{position:absolute;left:54pt;top:204.1pt;width:504pt;color:rgb(233,228,218)}
+.body{font-family:'Nunito Sans';font-weight:400;font-size:12pt;line-height:18pt;margin:0;width:440pt;font-variation-settings:'opsz' 12}
+.body+.body{margin-top:6.8pt}
+.rule{height:0;border-top:0.75pt solid rgb(70,77,84);margin-top:12.4pt}
+.quote{font-family:'Cormorant Garamond';font-weight:300;font-size:21.1pt;line-height:26.3pt;margin:12.6pt 0 0;color:rgb(244,239,230)}
+.attr{font-family:'Nunito Sans';font-weight:800;font-size:7.7pt;line-height:10pt;letter-spacing:.15em;margin-top:9.1pt;color:rgb(188,177,155);font-variation-settings:'opsz' 12}
+.cols{display:flex;gap:18pt;margin-top:26pt}
+.col{width:156pt;border-top:0.75pt solid rgb(89,93,95);padding-top:9.4pt}
+.col h3{font-family:'Cormorant Garamond';font-weight:300;font-size:20.1pt;line-height:21.7pt;margin:0;color:rgb(244,239,230)}
+.col h3 i{font-style:italic}
+.col p{font-family:'Nunito Sans';font-weight:400;font-size:10pt;line-height:14.3pt;margin:3.75pt 0 0;font-variation-settings:'opsz' 12}
+</style></head><body>
+<div class="patch"></div>
+<div class="wrap">
+<p class="body">%B1%</p>
+<p class="body">%B2%</p>
+<div class="rule"></div>
+<p class="quote">%Q%</p>
+<div class="attr">THE MUSCLE INTELLIGENCE STANDARD</div>
+<div class="cols">
+<div class="col"><h3>Information is free.</h3><p>Anyone can know more. Very few can apply it.</p></div>
+<div class="col"><h3>Wisdom is priceless.</h3><p>Knowing which question to ask, and when to apply which solution.</p></div>
+<div class="col"><h3><i>Application</i> is the gap.</h3><p>Hands dirty, feet wet, and you in the best shape of your life.</p></div>
+</div></div>
+<script>window.measure=()=>JSON.stringify([...document.querySelectorAll('.wrap *')].map(e=>[e.className||e.tagName,Math.round(e.getBoundingClientRect().top*0.75*10)/10,Math.round(e.getBoundingClientRect().bottom*0.75*10)/10]))</script>
+</body></html>
